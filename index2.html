@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>To-Do List</title>
+
+<!-- ICON -->
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+<!-- CHART -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root {
+    --brown1:#c8a87a;
+    --brown2:#b08854;
+    --brown3:#9f7842;
+    --card:#fffaf3;
+    --success:#3cb371;
+    --danger:#ff6b6b;
+}
+
+/* ===========================
+   GLOBAL
+=========================== */
+body {
+    margin:0;
+    font-family:Poppins,sans-serif;
+    background:linear-gradient(135deg,#c3a077,#b38754,#9c723d);
+    height:100vh;
+    overflow:hidden;
+}
+
+/* ===========================
+   LOGIN & REGISTER
+=========================== */
+.overlay {
+    position:absolute;
+    inset:0;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.box {
+    width:350px;
+    background:white;
+    padding:30px;
+    border-radius:18px;
+    box-shadow:0 10px 40px rgba(0,0,0,0.2);
+    animation:fade .4s ease;
+}
+
+@keyframes fade {
+    from {opacity:0; transform: translateY(25px);}
+    to   {opacity:1; transform: translateY(0);}
+}
+
+input {
+    width:100%;
+    padding:12px;
+    border-radius:10px;
+    border:1px solid #bbb;
+    margin-bottom:12px;
+    font-size:14px;
+}
+
+button {
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    background:var(--brown2);
+    color:white;
+    font-size:15px;
+    cursor:pointer;
+}
+button:hover { background:var(--brown3); }
+
+/* ===========================
+   APP
+=========================== */
+#app {
+    display:none;
+    height:100vh;
+    display:flex;
+}
+
+.sidebar {
+    width:240px;
+    background:#efdec7;
+    padding:20px;
+    overflow-y:auto;
+}
+
+.sidebar button {
+    width:100%;
+    background:none;
+    text-align:left;
+    padding:12px;
+    border-radius:10px;
+    font-size:15px;
+    border:none;
+    display:flex;
+    gap:10px;
+    align-items:center;
+    color:#3a2e22;
+}
+.sidebar button:hover {
+    background:rgba(0,0,0,0.07);
+}
+
+.main {
+    flex:1;
+    padding:25px;
+    overflow-y:auto;
+}
+
+#taskInput {
+    width:100%;
+    padding:12px;
+    border-radius:12px;
+    border:1px solid #aaa;
+}
+
+#addBtn {
+    width:100%;
+    background:var(--brown2);
+    padding:12px;
+    border-radius:12px;
+    margin-top:8px;
+    font-size:15px;
+    cursor:pointer;
+}
+#addBtn:hover { background:var(--brown3); }
+
+/* ===========================
+   TUGAS ITEM
+=========================== */
+.task {
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    background:white;
+    padding:14px;
+    border-radius:14px;
+    margin-top:10px;
+    box-shadow:0 3px 8px rgba(0,0,0,0.1);
+}
+
+.task small {
+    display:block;
+    font-size:11px;
+    color:#666;
+}
+
+.task button {
+    width:22px !important;
+    height:22px !important;
+    min-width:22px !important;
+    min-height:22px !important;
+    max-width:22px !important;
+    max-height:22px !important;
+    padding:0 !important;
+    background:var(--danger);
+    border-radius:50%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+.task button i { width:14px; height:14px; color:white; }
+
+/* CHECKBOX KECIL */
+.task input[type="checkbox"] {
+    transform:scale(0.75);
+    accent-color:var(--success);
+}
+
+/* CARD */
+.card {
+    background:white;
+    padding:14px;
+    border-radius:14px;
+    margin-top:20px;
+    box-shadow:0 4px 14px rgba(0,0,0,0.1);
+}
+
+</style>
+</head>
+<body>
+
+<!-- ===========================
+     LOGIN
+=========================== -->
+<div id="loginPage" class="overlay">
+    <div class="box">
+        <h2 style="text-align:center;margin-bottom:15px;">Login</h2>
+        <p id="loginErr" style="display:none;color:red;font-size:13px;">Username atau password salah!</p>
+
+        <input id="loginUser" placeholder="Username">
+        <input id="loginPass" type="password" placeholder="Password">
+
+        <button onclick="login()">Masuk</button>
+
+        <div style="margin-top:10px; font-size:13px; text-align:center;">
+            <a href="#" onclick="showRegister()">Buat Akun Baru</a><br>
+            <a href="https://wa.me/6281234567890">Lupa password? Hubungi Admin</a>
+        </div>
+    </div>
+</div>
+
+<!-- ===========================
+     REGISTER
+=========================== -->
+<div id="registerPage" class="overlay" style="display:none;">
+    <div class="box">
+        <h2 style="text-align:center;margin-bottom:15px;">Register</h2>
+        <p id="regErr" style="display:none;color:red;font-size:13px;">Username sudah digunakan!</p>
+
+        <input id="regUser" placeholder="Username baru">
+        <input id="regPass" type="password" placeholder="Password baru">
+
+        <button onclick="register()">Daftar</button>
+        <button style="margin-top:8px;background:#9f6a34;" onclick="showLogin()">Kembali</button>
+    </div>
+</div>
+
+<!-- ===========================
+     APP PAGE
+=========================== -->
+<div id="app">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+
+        <button onclick="switchTab('today')"><i data-lucide="sun"></i> Hari Ini</button>
+        <button onclick="switchTab('all')"><i data-lucide="list-todo"></i> Semua Tugas</button>
+        <button onclick="switchTab('meeting')"><i data-lucide="calendar"></i> Meeting</button>
+        <button onclick="switchTab('trash')"><i data-lucide="trash-2"></i> Sampah</button>
+        <button onclick="switchTab('stats')"><i data-lucide="pie-chart"></i> Statistik</button>
+
+        <button onclick="logout()" style="margin-top:20px;color:#b72e2e;">
+            <i data-lucide="log-out"></i> Logout
+        </button>
+
+        <!-- PIE CHART SIDEBAR -->
+        <div class="card">
+            <h4 style="margin:0 0 10px 0;">Statistik Cepat</h4>
+            <canvas id="sidePie" width="200" height="200"></canvas>
+        </div>
+
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main">
+
+        <h2 id="title">Semua Tugas</h2>
+
+        <input id="taskInput" placeholder="Tambahkan tugas...">
+        <button id="addBtn" onclick="addTask()">Tambah Tugas</button>
+
+        <div id="taskList"></div>
+
+        <!-- PIE CHART UTAMA -->
+        <div class="card" id="statBox" style="display:none;">
+            <h3>Statistik Tugas</h3>
+            <canvas id="mainPie"></canvas>
+        </div>
+
+    </div>
+</div>
+
+<script>
+lucide.createIcons();
+
+/* ===========================
+   LOGIN SYSTEM
+=========================== */
+if(!localStorage.getItem("accs")){
+    localStorage.setItem("accs", JSON.stringify([{user:"admin",pass:"123"}]));
+}
+
+function login(){
+    let u = loginUser.value.trim(),
+        p = loginPass.value.trim();
+    let acc = JSON.parse(localStorage.getItem("accs"));
+
+    let f = acc.find(a=>a.user===u && a.pass===p);
+
+    if(f){
+        localStorage.setItem("logged", u);
+        loginPage.style.display="none";
+        app.style.display="flex";
+    } else {
+        loginErr.style.display="block";
+    }
+}
+
+function logout(){
+    localStorage.removeItem("logged");
+    location.reload();
+}
+
+function showRegister(){
+    loginPage.style.display="none";
+    registerPage.style.display="flex";
+}
+
+function showLogin(){
+    registerPage.style.display="none";
+    loginPage.style.display="flex";
+}
+
+/* Auto login */
+if(localStorage.getItem("logged")){
+    loginPage.style.display="none";
+    app.style.display="flex";
+}
+
+/* REGISTER */
+function register(){
+    let u = regUser.value.trim(),
+        p = regPass.value.trim();
+
+    let acc = JSON.parse(localStorage.getItem("accs"));
+
+    if(acc.find(a=>a.user===u)){
+        regErr.style.display="block";
+        return;
+    }
+
+    acc.push({user:u,pass:p});
+    localStorage.setItem("accs", JSON.stringify(acc));
+
+    alert("Akun berhasil dibuat!");
+    showLogin();
+}
+
+/* ===========================
+   TASK SYSTEM
+=========================== */
+let tasks = JSON.parse(localStorage.getItem("tasks") || "[]");
+let trash = JSON.parse(localStorage.getItem("trash") || "[]");
+
+function save(){
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+    localStorage.setItem("trash", JSON.stringify(trash));
+}
+
+function getTime(){
+    return new Date().toISOString().slice(0,16);
+}
+
+function addTask(){
+    let text = taskInput.value.trim();
+    if(!text) return alert("Tugas tidak boleh kosong!");
+
+    tasks.push({
+        text,
+        done:false,
+        time:getTime(),
+        type:selectedTab
+    });
+
+    taskInput.value="";
+    save();
+    render();
+}
+
+/* label hari */
+function label(d){
+    let dt = new Date(d);
+    let t = new Date();
+    let y = new Date();
+    y.setDate(t.getDate()-1);
+
+    dt.setHours(0,0,0,0);
+    t.setHours(0,0,0,0);
+    y.setHours(0,0,0,0);
+
+    if(dt.getTime()==t.getTime()) return "Hari Ini";
+    if(dt.getTime()==y.getTime()) return "Kemarin";
+
+    return d.slice(8,10)+"/"+d.slice(5,7)+"/"+d.slice(0,4);
+}
+
+let selectedTab="all";
+
+function switchTab(t){
+    selectedTab=t;
+    title.textContent =
+      t==="today" ? "Hari Ini" :
+      t==="meeting"? "Meeting":
+      t==="trash"  ? "Sampah":
+      t==="stats"  ? "Statistik":
+      "Semua Tugas";
+
+    statBox.style.display = (t==="stats") ? "block" : "none";
+    taskList.style.display = (t==="stats") ? "none" : "block";
+
+    render();
+}
+
+/* RENDER */
+function render(){
+    taskList.innerHTML="";
+
+    let data =
+      selectedTab==="today" ? tasks.filter(t=>label(t.time)==="Hari Ini") :
+      selectedTab==="meeting"? tasks.filter(t=>t.type==="meeting") :
+      selectedTab==="trash"  ? trash :
+      tasks;
+
+    data.forEach((t,i)=>{
+        let div=document.createElement("div");
+        div.className="task";
+
+        div.innerHTML=`
+            <input type="checkbox" ${t.done?"checked":""} onclick="toggle(${i})">
+            <span>
+                ${t.text}
+                <small>${label(t.time)} • ${t.time.slice(11,16)}</small>
+            </span>
+            <button onclick="del(${i})">
+                <i data-lucide="trash"></i>
+            </button>
+        `;
+
+        taskList.appendChild(div);
+    });
+
+    lucide.createIcons();
+    updateCharts();
+}
+
+/* CHECKBOX */
+function toggle(i){
+    if(selectedTab==="trash") return;
+    tasks[i].done=!tasks[i].done;
+    save();
+    render();
+}
+
+/* DELETE */
+function del(i){
+    if(selectedTab==="trash"){
+        trash.splice(i,1);
+    } else {
+        trash.push(tasks[i]);
+        tasks.splice(i,1);
+    }
+    save();
+    render();
+}
+
+/* ===========================
+   PIE CHART
+=========================== */
+let mainPieChart=null;
+let sidePieChart=null;
+
+function updateCharts(){
+    let done = tasks.filter(t=>t.done).length;
+    let left = tasks.filter(t=>!t.done).length;
+
+    /* ----- MAIN PIE ----- */
+    if(!mainPieChart){
+        mainPieChart = new Chart(mainPie,{
+            type:'pie',
+            data:{
+                labels:["Selesai","Belum"],
+                datasets:[{
+                    data:[done,left],
+                    backgroundColor:["#3cb371","#ff6b6b"],
+                    borderColor:"#333",
+                    borderWidth:2
+                }]
+            }
+        });
+    } else {
+        mainPieChart.data.datasets[0].data=[done,left];
+        mainPieChart.update();
+    }
+
+    /* ----- SIDE PIE ----- */
+    if(!sidePieChart){
+        sidePieChart = new Chart(sidePie,{
+            type:'pie',
+            data:{
+                labels:["Selesai","Belum"],
+                datasets:[{
+                    data:[done,left],
+                    backgroundColor:["#3cb371","#ff6b6b"],
+                    borderColor:"#333",
+                    borderWidth:2
+                }]
+            },
+            options:{
+                plugins:{ legend:{display:false} }
+            }
+        });
+    } else {
+        sidePieChart.data.datasets[0].data=[done,left];
+        sidePieChart.update();
+    }
+}
+
+render();
+</script>
+</body>
+</html>

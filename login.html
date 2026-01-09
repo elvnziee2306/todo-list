@@ -1,0 +1,55 @@
+<!-- ===========================
+     LOGIN PAGE
+=========================== -->
+<div id="loginPage">
+    <div class="login-box">
+        <h2>Login</h2>
+
+        <p id="errorMsg" style="color:red; display:none;">Username / Password salah!</p>
+
+        <input type="text" id="user" placeholder="Username">
+        <input type="password" id="pass" placeholder="Password">
+
+        <button onclick="login()">Masuk</button>
+
+        <!-- Tambahan fitur -->
+        <div style="margin-top: 15px; text-align:center;">
+            <a href="https://wa.me/6281234567890" target="_blank" 
+               style="font-size:14px; color:#444; text-decoration:none;">
+               Lupa password? Hubungi Admin
+            </a>
+            <br><br>
+            <button onclick="showRegister()" 
+                    style="background:#b8834a; margin-top:10px;">
+                Buat Akun Baru
+            </button>
+        </div>
+    </div>
+</div>
+
+
+<!-- ===========================
+     REGISTER PAGE
+=========================== -->
+<div id="registerPage" style="
+    display:none;
+    position:absolute; inset:0;
+    background:linear-gradient(135deg, #d8b894, #f2e5cf);
+    justify-content:center; align-items:center;
+">
+    <div class="login-box">
+        <h2>Registrasi</h2>
+
+        <p id="regMsg" style="color:red; display:none;">Username sudah dipakai!</p>
+
+        <input type="text" id="newUser" placeholder="Buat Username">
+        <input type="password" id="newPass" placeholder="Buat Password">
+
+        <button onclick="register()">Daftar</button>
+
+        <button onclick="backToLogin()" 
+                style="margin-top:10px; background:#a17440;">
+            Kembali ke Login
+        </button>
+    </div>
+</div>
